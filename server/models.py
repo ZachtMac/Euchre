@@ -58,6 +58,11 @@ class GameState:
         # players that were added (archived) -> store score at addition for audit
         self.added_players: Dict[str, int] = {}
 
+        # per-round submitted points, one entry per finished round:
+        # {"round": <int>, "scores": {player_name: points}}. Used for host stats
+        # (10-point rounds, goose eggs, streaks). Older saves don't have it.
+        self.score_history: List[Dict] = []
+
     # ---------------------------------------------------------
     # Helper: normalize names for comparisons
     # ---------------------------------------------------------
@@ -150,7 +155,11 @@ class GameState:
             "removed_players": {name: int(score) for name, score in self.removed_players.items()},
             # persist additions
             "pending_additions": list(self.pending_additions),
-            "added_players": {name: int(score) for name, score in self.added_players.items()}
+            "added_players": {name: int(score) for name, score in self.added_players.items()},
+            "score_history": [
+                {"round": int(e.get("round", 0)), "scores": {n: int(v) for n, v in (e.get("scores") or {}).items()}}
+                for e in self.score_history
+            ]
         }
 
     @classmethod
@@ -174,6 +183,14 @@ class GameState:
 
         gs.pending_additions = list(data.get("pending_additions", []))
         gs.added_players = {str(k): int(v) for k, v in (data.get("added_players") or {}).items()}
+
+        gs.score_history = []
+        for e in data.get("score_history") or []:
+            if isinstance(e, dict):
+                gs.score_history.append({
+                    "round": int(e.get("round", 0)),
+                    "scores": {str(k): int(v) for k, v in (e.get("scores") or {}).items()},
+                })
 
         return gs
 

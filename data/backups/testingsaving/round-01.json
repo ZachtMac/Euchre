@@ -1,0 +1,203 @@
+{
+    "game_name": "testingsaving",
+    "round": 1,
+    "players": {
+        "zach": {
+            "score": 10,
+            "sit_outs": 0
+        },
+        "tim": {
+            "score": 5,
+            "sit_outs": 0
+        },
+        "bob": {
+            "score": 5,
+            "sit_outs": 0
+        },
+        "craig": {
+            "score": 5,
+            "sit_outs": 0
+        },
+        "lucy": {
+            "score": 1,
+            "sit_outs": 0
+        },
+        "mom": {
+            "score": 10,
+            "sit_outs": 0
+        },
+        "dad": {
+            "score": 6,
+            "sit_outs": 0
+        },
+        "nick": {
+            "score": 10,
+            "sit_outs": 0
+        },
+        "tina": {
+            "score": 2,
+            "sit_outs": 0
+        },
+        "shelly": {
+            "score": 6,
+            "sit_outs": 0
+        },
+        "pat": {
+            "score": 5,
+            "sit_outs": 0
+        },
+        "octavia": {
+            "score": 2,
+            "sit_outs": 0
+        },
+        "carlos": {
+            "score": 10,
+            "sit_outs": 0
+        },
+        "michael": {
+            "score": 1,
+            "sit_outs": 0
+        },
+        "gale": {
+            "score": 2,
+            "sit_outs": 0
+        },
+        "marcus": {
+            "score": 2,
+            "sit_outs": 0
+        }
+    },
+    "team_combos": [
+        [
+            "bob",
+            "tim"
+        ],
+        [
+            "octavia",
+            "tina"
+        ],
+        [
+            "lucy",
+            "michael"
+        ],
+        [
+            "craig",
+            "pat"
+        ],
+        [
+            "gale",
+            "marcus"
+        ],
+        [
+            "carlos",
+            "nick"
+        ],
+        [
+            "dad",
+            "shelly"
+        ],
+        [
+            "mom",
+            "zach"
+        ]
+    ],
+    "round_history": [
+        [
+            [
+                "bob",
+                "tim"
+            ],
+            [
+                "tina",
+                "octavia"
+            ],
+            [
+                "lucy",
+                "michael"
+            ],
+            [
+                "craig",
+                "pat"
+            ],
+            [
+                "marcus",
+                "gale"
+            ],
+            [
+                "nick",
+                "carlos"
+            ],
+            [
+                "dad",
+                "shelly"
+            ],
+            [
+                "zach",
+                "mom"
+            ]
+        ]
+    ],
+    "current_round_expected": [
+        "bob",
+        "tim",
+        "tina",
+        "octavia",
+        "lucy",
+        "michael",
+        "craig",
+        "pat",
+        "marcus",
+        "gale",
+        "nick",
+        "carlos",
+        "dad",
+        "shelly",
+        "zach",
+        "mom"
+    ],
+    "current_round_submissions": {
+        "bob": 5,
+        "tim": 5,
+        "dad": 6,
+        "shelly": 6,
+        "gale": 2,
+        "marcus": 2,
+        "michael": 1,
+        "lucy": 1,
+        "nick": 10,
+        "carlos": 10,
+        "octavia": 2,
+        "tina": 2,
+        "zach": 10,
+        "mom": 10,
+        "pat": 5,
+        "craig": 5
+    },
+    "pending_removals": [],
+    "removed_players": {},
+    "pending_additions": [],
+    "added_players": {},
+    "score_history": [
+        {
+            "round": 1,
+            "scores": {
+                "bob": 5,
+                "tim": 5,
+                "dad": 6,
+                "shelly": 6,
+                "gale": 2,
+                "marcus": 2,
+                "michael": 1,
+                "lucy": 1,
+                "nick": 10,
+                "carlos": 10,
+                "octavia": 2,
+                "tina": 2,
+                "zach": 10,
+                "mom": 10,
+                "pat": 5,
+                "craig": 5
+            }
+        }
+    ]
+}

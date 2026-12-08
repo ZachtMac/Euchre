@@ -1,63 +1,98 @@
+"""Pick a saved game from the data folder."""
 import os
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QListWidget, QPushButton, QHBoxLayout, QListWidgetItem
-from PySide6.QtCore import Qt
 
-class LoadGameDialog(QDialog):
-    """
-    Dialog that lists JSON save files in a directory (default 'data/') and
-    returns the selected filename (basename, including extension) in .selected_file.
-    Double-click an item to accept. 'Continue' accepts the selection. 'Back' rejects.
-    """
-    def __init__(self, data_dir="data", parent=None):
-        super().__init__(parent)
-        self.setWindowTitle("Load Existing Game")
-        self.setMinimumSize(420, 360)
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtWidgets import QAbstractItemView, QLabel, QListWidget, QListWidgetItem, QStackedWidget, QVBoxLayout, QWidget
 
+from host.dialogs import BrandDialog
+from host.pages import describe_save
+from server.paths import DATA_DIR
+from host.theme import ICON_FOLDER_OPEN
+
+# Files in data/ that are not saved games (lowercase)
+EXCLUDE = {"state.json"}
+
+
+class LoadGameDialog(BrandDialog):
+    """
+    Lists JSON save files in the saves folder (server/paths.py), newest first, and puts the
+    chosen filename (basename, including extension) in .selected_file.
+    Double-click a game or press Continue to open it; Back cancels.
+    """
+
+    def __init__(self, data_dir=DATA_DIR, parent=None):
+        super().__init__(parent, "Load a saved game", ICON_FOLDER_OPEN, tone="red", width=520)
         self.data_dir = os.path.abspath(data_dir)
         self.selected_file = None
 
-        layout = QVBoxLayout(self)
-
-        layout.addWidget(QLabel("Select a saved game:"))
+        self.add_message("Pick up where you left off. Newest games are at the top.")
 
         self.list = QListWidget()
-        self.list.setSelectionMode(QListWidget.SingleSelection)
-        layout.addWidget(self.list, stretch=1)
+        self.list.setObjectName("dlgList")
+        self.list.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.list.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
+        self.empty_label = QLabel("No saved games yet.\nStart a new game and it will show up here.")
+        self.empty_label.setObjectName("emptyText")
+        self.empty_label.setAlignment(Qt.AlignCenter)
+        self.stack = QStackedWidget()
+        self.stack.setFixedHeight(300)
+        self.stack.addWidget(self.list)
+        self.stack.addWidget(self.empty_label)
+        self.body.addWidget(self.stack)
 
-        # Buttons: Back (cancel) and Continue (accept)
-        btn_row = QHBoxLayout()
-        self.back_btn = QPushButton("Back")
-        self.continue_btn = QPushButton("Continue")
-        btn_row.addWidget(self.back_btn)
-        btn_row.addStretch()
-        btn_row.addWidget(self.continue_btn)
-        layout.addLayout(btn_row)
-
-        self.back_btn.clicked.connect(self.reject)
+        self.back_btn = self.add_button("Back", "ghost", accept=False)
+        self.continue_btn = self.add_button("Open game", "primary", accept=False)
+        self.continue_btn.clicked.disconnect()
         self.continue_btn.clicked.connect(self.on_continue)
+        self.continue_btn.setEnabled(False)
+
+        self.list.itemSelectionChanged.connect(
+            lambda: self.continue_btn.setEnabled(bool(self.list.selectedItems())))
         self.list.itemDoubleClicked.connect(self.on_double_click)
 
         self.populate_file_list()
 
     def populate_file_list(self):
         self.list.clear()
-        if not os.path.isdir(self.data_dir):
-            return
+        files = []
+        if os.path.isdir(self.data_dir):
+            for fn in os.listdir(self.data_dir):
+                if fn.lower().endswith(".json") and fn.lower() not in EXCLUDE:
+                    full = os.path.join(self.data_dir, fn)
+                    try:
+                        mtime = os.path.getmtime(full)
+                    except OSError:
+                        mtime = 0
+                    files.append((mtime, fn))
+        files.sort(reverse=True)
 
-        # Files to hide from the UI (lowercase)
-        EXCLUDE = {"state.json"}
-
-        # show files with .json extension, excluding internal files like state.json
-        files = sorted(
-            f for f in os.listdir(self.data_dir)
-            if f.lower().endswith(".json") and f.lower() not in EXCLUDE
-        )
-
-        for fn in files:
-            # show the base filename (we keep extension so it's clear)
-            item = QListWidgetItem(fn)
+        for _, fn in files:
+            item = QListWidgetItem()
             item.setData(Qt.UserRole, fn)
+            item.setSizeHint(QSize(0, 58))
+            item.setToolTip(fn)
             self.list.addItem(item)
+            self.list.setItemWidget(item, self._row(fn))
+
+        self.stack.setCurrentWidget(self.list if files else self.empty_label)
+        if files:
+            self.list.setCurrentRow(0)
+            self.list.setFocus()
+
+    def _row(self, fn):
+        w = QWidget()
+        w.setStyleSheet("background: transparent;")
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(14, 8, 14, 8)
+        lay.setSpacing(2)
+        game, details = describe_save(os.path.join(self.data_dir, fn))
+        name = QLabel(game)
+        name.setObjectName("rowName")
+        meta = QLabel(details)
+        meta.setObjectName("rowMeta")
+        lay.addWidget(name)
+        lay.addWidget(meta)
+        return w
 
     def on_double_click(self, item: QListWidgetItem):
         fn = item.data(Qt.UserRole)
@@ -68,7 +103,6 @@ class LoadGameDialog(QDialog):
     def on_continue(self):
         items = self.list.selectedItems()
         if not items:
-            # no selection: do nothing (user can press Back or select)
             return
         fn = items[0].data(Qt.UserRole)
         if fn:

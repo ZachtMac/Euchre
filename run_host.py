@@ -9,6 +9,8 @@ from host.player_setup import PlayerSetupDialog
 from host.host_gui import HostGUI
 from host.game_name_dialog import GameNameDialog
 from host.load_game_dialog import LoadGameDialog
+from host.pages import sanitize_game_name
+from server.paths import DATA_DIR
 from server.models import GameState
 
 # Keep references to open GUIs so they are not garbage-collected
@@ -19,7 +21,7 @@ def open_new_game():
     # ---------------------------
     # 1. Ask for Game Name
     # ---------------------------
-    dlg_name = GameNameDialog()
+    dlg_name = GameNameDialog(start)
     if dlg_name.exec() != QDialog.Accepted:
         logging.info("New game cancelled at name dialog")
         return
@@ -32,7 +34,7 @@ def open_new_game():
     # ---------------------------
     # 2. Ask for Players
     # ---------------------------
-    dlg_players = PlayerSetupDialog()
+    dlg_players = PlayerSetupDialog(start)
     if dlg_players.exec() != QDialog.Accepted:
         logging.info("New game cancelled at player dialog")
         return
@@ -58,7 +60,8 @@ def open_new_game():
     # ---------------------------
     # 4. Save Immediately
     # ---------------------------
-    save_path = f"data/{game_name}.json"
+    # same file name the server keeps updating (see server/routes.py game_file_for)
+    save_path = os.path.join(DATA_DIR, f"{sanitize_game_name(game_name)}.json")
 
     # Make sure the folder exists (the frozen EXE may run from a temp working dir)
     save_dir = os.path.dirname(save_path)
@@ -114,7 +117,7 @@ def open_load_game():
     Show a dialog that lists save files under data/. On accept, load the GameState
     from the chosen file, notify the server, and open the Host GUI with that state.
     """
-    dlg = LoadGameDialog(data_dir="data")
+    dlg = LoadGameDialog(data_dir=DATA_DIR, parent=start)
     if dlg.exec() != QDialog.Accepted:
         return
 
@@ -122,7 +125,7 @@ def open_load_game():
         return
 
     chosen = dlg.selected_file  # basename with extension
-    path = os.path.join("data", chosen)
+    path = os.path.join(DATA_DIR, chosen)
 
     # Attempt to load the GameState from that file
     try:
@@ -155,7 +158,15 @@ def open_load_game():
 # APPLICATION ENTRY POINT
 # ---------------------------------------------------
 
-app = QApplication([])
+app = QApplication.instance() or QApplication([])
+
+# Only one host app at a time (bundle_entry has usually taken this lock already; that's fine)
+from host import startup_checks
+try:
+    startup_checks.acquire_instance_lock()
+except startup_checks.StartupError as _err:
+    startup_checks.show_startup_error(_err)
+    sys.exit(1)
 
 # Set the application icon so the taskbar shows the correct image.
 # When bundled by PyInstaller the assets folder will be available under sys._MEIPASS

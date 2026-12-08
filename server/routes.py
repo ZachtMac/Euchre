@@ -8,9 +8,10 @@ from math import isfinite
 from flask import request, jsonify, render_template, current_app
 from server.models import GameState
 
-# Setup data path
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DATA_DIR = os.path.join(PROJECT_ROOT, "data")
+# Setup data path (see server/paths.py: project data/ from source, Documents for the .exe)
+from server import paths
+PROJECT_ROOT = paths.PROJECT_ROOT
+DATA_DIR = paths.DATA_DIR
 os.makedirs(DATA_DIR, exist_ok=True)
 DATA_FILE = os.path.join(DATA_DIR, "state.json")
 
@@ -221,6 +222,8 @@ def register_routes(app):
 
                 game_state.pending_additions = list(getattr(new_gs, "pending_additions", []) or [])
                 game_state.added_players = dict(getattr(new_gs, "added_players", {}) or {})
+
+                game_state.score_history = list(getattr(new_gs, "score_history", []) or [])
 
                 # ensure any missing attributes exist for future code paths
                 if not hasattr(game_state, "team_combo_counts"):
@@ -433,6 +436,17 @@ def register_routes(app):
                     app.logger.exception("Failed committing submission for %s", cname)
                     continue
 
+            # Keep this round's raw points for host stats (10-point rounds, goose eggs, streaks)
+            try:
+                if not hasattr(game_state, "score_history"):
+                    game_state.score_history = []
+                game_state.score_history.append({
+                    "round": int(getattr(game_state, "round", 0) or 0),
+                    "scores": {str(k): int(v) for k, v in submissions.items()},
+                })
+            except Exception:
+                app.logger.exception("Failed recording score history")
+
             # --- Apply pending removals: archive score snapshot then remove player ---
             pending_removals = list(getattr(game_state, "pending_removals", []) or [])
             if pending_removals:
@@ -485,6 +499,11 @@ def register_routes(app):
                     atomic_save(game_state, DATA_FILE)
             except Exception:
                 app.logger.exception("Failed to save state after commits")
+            # Keep a copy of every finished round, so nothing played can be lost
+            try:
+                save_round_backup(game_state)
+            except Exception:
+                app.logger.exception("Failed to write round backup")
 
             # Start the next round (this will set up current_round_expected and reset current_round_submissions)
             try:
@@ -655,8 +674,26 @@ def save_to_active_and_mirror(gs, active_path=None):
     """
     global ACTIVE_DATA_FILE
     target = active_path or ACTIVE_DATA_FILE
+    # After a restart the active file falls back to state.json; the game's own file
+    # (named after the game) must still be kept up to date.
+    if os.path.abspath(target) == os.path.abspath(DATA_FILE) and getattr(gs, "game_name", ""):
+        target = game_file_for(gs.game_name)
+        ACTIVE_DATA_FILE = target
     # save to per-game (active) file
     atomic_save(gs, target)
     # also keep DATA_FILE up-to-date as a mirror for compatibility
     if os.path.abspath(target) != os.path.abspath(DATA_FILE):
         atomic_save(gs, DATA_FILE)
+
+
+def save_round_backup(gs):
+    """Write backups/<game>/round-NN.json for the round that just finished (rounds are never overwritten)."""
+    folder = os.path.join(DATA_DIR, "backups", sanitize_game_name(getattr(gs, "game_name", "")))
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, f"round-{int(getattr(gs, 'round', 0) or 0):02d}.json")
+    if os.path.exists(path):  # the same round finished twice (e.g. a copy was restored): keep both
+        base, n = path[:-5], 2
+        while os.path.exists(f"{base}-{n}.json"):
+            n += 1
+        path = f"{base}-{n}.json"
+    atomic_save(gs, path)

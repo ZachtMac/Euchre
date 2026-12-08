@@ -34,4 +34,10 @@ The `.spec` files contain absolute paths to this project folder; update them if 
 
 ## Data
 
-Saved games are JSON files in `data/` and are not committed to the repo.
+Saved games are JSON files and are not committed to the repo. Where they go (set in `server/paths.py`):
+
+- Running from source: `data/` in this project folder.
+- The built `.exe`: `Documents\Euchre Tournament\Saves`. A one-file `.exe` runs from a temporary folder that Windows deletes on exit, so saves never go there. Saves an older build left in a `data` folder next to the `.exe` are copied over on first launch.
+- Set the `EUCHRE_DATA_DIR` environment variable to use another folder.
+
+Each game saves after every change. Every finished round is also kept in `backups/<game>/round-NN.json` inside the saves folder.

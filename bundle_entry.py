@@ -4,7 +4,8 @@ Single entrypoint to build with PyInstaller.
 Behavior:
 - Starts the Flask app (attempts to import `create_app` or `app` from server.app).
 - Uses waitress if installed; otherwise falls back to flask.run (use_reloader=False).
-- Starts the Host GUI (`host.host_gui.HostGUI`) in the main thread with Qt.
+- Refuses to start (with a pop-up saying why) if another copy is running or the port is taken.
+- Starts the start screen / Host GUI (run_host) in the main thread with Qt.
 - Optional: set SERVER_HOST and SERVER_PORT env vars before launching to override bind.
 """
 
@@ -48,6 +49,7 @@ DISPLAY_IP = os.environ.get("EUCHRE_DISPLAY_IP") or _discover_local_ip()
 
 # Import the Flask WSGI app (try common names)
 flask_app = None
+_flask_import_error = None  # shown to the host if the server can't be loaded
 try:
     # common pattern: server.app.create_app()
     from server.app import create_app
@@ -57,7 +59,8 @@ try:
     except TypeError:
         # in case create_app expects args or behaves differently; fall back to attribute
         flask_app = create_app()
-except Exception:
+except Exception as _exc:
+    _flask_import_error = _exc
     try:
         # common alternate: server.app.app
         from server.app import app as flask_app
@@ -126,78 +129,74 @@ def _setup_logging():
 # call setup early (before imports that may fail)
 _setup_logging()
 
-def start_server(host: str = SERVER_HOST, port: int = SERVER_PORT):
+def start_server(sock):
     """
-    Start the Flask app in a background thread.
-    If waitress is available, use it (recommended). Otherwise use Flask's built-in server.
+    Serve the Flask app in a background thread on an already-bound socket (see
+    host/startup_checks.py), so no other program can share the port.
+    Uses waitress; falls back to Flask's built-in server if waitress is missing.
     """
-    # prefer waitress in production builds
     try:
         from waitress import serve as waitress_serve  # type: ignore
-        _have_waitress = True
     except Exception:
-        _have_waitress = False
+        waitress_serve = None
 
-    if flask_app is None:
-        print("[bundle_entry] Warning: Flask app could not be imported. Server will not start.", file=sys.stderr)
-        return
-
-    if _have_waitress:
+    if waitress_serve is not None:
         def _run_waitress():
             try:
-                # waitress.serve will block this thread; that's okay because it's daemon=True
-                waitress_serve(flask_app, host=host, port=port)
-            except Exception as e:
-                print("[bundle_entry] waitress failed:", e, file=sys.stderr)
-        t = threading.Thread(target=_run_waitress, daemon=True, name="waitress-thread")
-        t.start()
+                waitress_serve(flask_app, sockets=[sock])
+            except Exception:
+                logging.exception("waitress stopped unexpectedly")
+        threading.Thread(target=_run_waitress, daemon=True, name="waitress-thread").start()
     else:
+        host, port = sock.getsockname()[:2]
+        sock.close()  # Flask's server binds by itself
+
         def _run_flask():
             try:
-                # disable reloader, bind to given host/port
                 flask_app.run(host=host, port=port, debug=False, use_reloader=False)
-            except Exception as e:
-                print("[bundle_entry] flask.run failed:", e, file=sys.stderr)
-        t = threading.Thread(target=_run_flask, daemon=True, name="flask-thread")
-        t.start()
+            except Exception:
+                logging.exception("flask.run stopped unexpectedly")
+        threading.Thread(target=_run_flask, daemon=True, name="flask-thread").start()
 
 
 def main():
-    # Start server background thread
-    start_server()
+    from host import startup_checks as checks
 
-    # Small sleep to allow server sockets to bind (not strictly necessary)
-    time.sleep(0.25)
-
-    # Prefer to run the original host startup flow if available (shows StartScreen)
     try:
-        # Importing run_host will execute its top-level code which creates the
-        # QApplication, shows the start/load dialogs, and starts the Qt event loop.
+        # 1. only one copy of the app at a time
+        checks.acquire_instance_lock()
+
+        # 2. the score server code must have loaded
+        if flask_app is None:
+            raise checks.StartupError(
+                "The score server couldn't load",
+                "Part of the app that receives scores from phones failed to load, so the game can't run.",
+                note="Try opening the app again. If it keeps happening, the app may need to be rebuilt.",
+                details=(f"{type(_flask_import_error).__name__}: {_flask_import_error}"
+                         if _flask_import_error else "server.app could not be imported"))
+
+        # 3. claim the port for ourselves
+        sock = checks.bind_server_socket(SERVER_HOST, SERVER_PORT)
+    except checks.StartupError as err:
+        checks.show_startup_error(err)
+        sys.exit(1)
+    except Exception as exc:
+        logging.exception("Startup checks failed")
+        checks.show_startup_error(checks.unexpected_error("checking that the app could start", exc))
+        sys.exit(1)
+
+    start_server(sock)
+    logging.info("Score server listening on %s:%s", SERVER_HOST, SERVER_PORT)
+
+    # Start screen -> new/load game -> host console (run_host runs the Qt event loop)
+    try:
         import run_host  # noqa: F401
-        return  # run_host will take over (app.exec())
-    except Exception:
-        # If run_host can't be imported for any reason, fall back to launching
-        # the Host GUI directly (preserves previous behavior).
-        pass
-
-    # Fallback: Launch the Host GUI in the main thread (used when run_host is not present)
-    try:
-        from host.host_gui import HostGUI
-    except Exception as e:
-        print("[bundle_entry] Failed to import HostGUI:", e, file=sys.stderr)
+    except SystemExit:
         raise
-
-    # Import Qt and start the application
-    try:
-        from PySide6.QtWidgets import QApplication
-    except Exception as e:
-        print("[bundle_entry] Failed to import PySide6 (Qt). Is PySide6 installed?", e, file=sys.stderr)
-        raise
-
-    app = QApplication(sys.argv)
-    gui = HostGUI()
-    gui.show()
-    sys.exit(app.exec())
+    except Exception as exc:
+        logging.exception("The host window failed to start")
+        checks.show_startup_error(checks.unexpected_error("opening the host window", exc))
+        sys.exit(1)
 
 
 if __name__ == "__main__":
