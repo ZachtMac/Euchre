@@ -4,6 +4,7 @@ import re
 import json
 import tempfile
 import threading
+import time
 from math import isfinite
 from flask import request, jsonify, render_template, current_app
 from server.models import GameState
@@ -171,7 +172,126 @@ def register_routes(app):
     def get_state():
         """Return the full GameState (game_name, round, players dict, team_combos)."""
         with state_lock:
-            return jsonify(game_state.to_dict())
+            data = game_state.to_dict()
+        # The phones compare event times against the server's clock, not their own.
+        data["server_time"] = time.time()
+        return jsonify(data)
+
+    @app.get("/facts")
+    def get_facts():
+        """The same fun facts the host ticker shows, for the phone's Stats tab."""
+        with state_lock:
+            data = game_state.to_dict()
+        try:
+            from host.stats import compute_facts
+            return jsonify({"facts": compute_facts(data)})
+        except Exception:
+            current_app.logger.exception("Failed to compute facts")
+            return jsonify({"facts": []})
+
+    @app.post("/submit_team")
+    def submit_team():
+        """
+        A phone submits its team's points for the active round.
+        Body: { "player": "Name", "points": 0-10 }
+        Records the same points for the player and their partner.
+        """
+        data = request.json or {}
+        player_name = (data.get("player") or "").strip()
+        raw_points = data.get("points")
+        if not player_name:
+            return jsonify({"success": False, "error": "player required"}), 400
+        if type(raw_points) is not int or not 0 <= raw_points <= 10:
+            return jsonify({"success": False, "error": "points must be a whole number from 0 to 10"}), 400
+
+        with state_lock:
+            seat = game_state.seat_of(player_name)
+            if seat is None:
+                return jsonify({"success": False, "error": "you're not playing this round"}), 400
+            table, team, _ = seat
+            expected = {n.strip().lower(): n for n in (game_state.current_round_expected or [])}
+            recorded = []
+            for name in team:
+                canonical = expected.get(name.strip().lower())
+                if canonical:
+                    game_state.current_round_submissions[canonical] = int(raw_points)
+                    recorded.append(canonical)
+            if not recorded:
+                return jsonify({"success": False, "error": "you're not playing this round"}), 400
+            try:
+                save_to_active_and_mirror(game_state)
+            except Exception:
+                app.logger.exception("Failed to save team submission")
+                return jsonify({"success": False, "error": "failed to save"}), 500
+            return jsonify({"success": True, "table": table, "players": recorded, "points": int(raw_points)})
+
+    @app.post("/admin/clear_team")
+    def admin_clear_team():
+        """Remove a team's submitted points for the active round. Body: { "player": "Name" }."""
+        data = request.json or {}
+        player_name = (data.get("player") or "").strip()
+        with state_lock:
+            seat = game_state.seat_of(player_name) if player_name else None
+            if seat is None:
+                return jsonify({"success": False, "error": "that player isn't playing this round"}), 400
+            team = {n.strip().lower() for n in seat[1]}
+            for key in list(game_state.current_round_submissions):
+                if key.strip().lower() in team:
+                    del game_state.current_round_submissions[key]
+            try:
+                save_to_active_and_mirror(game_state)
+            except Exception:
+                app.logger.exception("Failed to save after clearing a score")
+                return jsonify({"success": False, "error": "failed to save"}), 500
+            return jsonify({"success": True})
+
+    @app.post("/loner")
+    def report_loner():
+        """
+        A phone reports a won loner.
+        Body: { "reporter": "Name", "player": "Name who went alone" }
+        Both must be at the same table this round. A second report of the same loner
+        within a minute (two tablemates tapping at once) is ignored.
+        """
+        data = request.json or {}
+        reporter = (data.get("reporter") or "").strip()
+        who = (data.get("player") or "").strip()
+        if not reporter or not who:
+            return jsonify({"success": False, "error": "reporter and player required"}), 400
+
+        with state_lock:
+            seat = game_state.seat_of(reporter)
+            if seat is None or not game_state.round:
+                return jsonify({"success": False, "error": "you're not playing this round"}), 400
+            table, team, opponents = seat
+            norm = who.lower()
+            if norm in (n.strip().lower() for n in team):
+                player = next(n for n in team if n.strip().lower() == norm)
+                vs = opponents
+            elif norm in (n.strip().lower() for n in opponents):
+                player = next(n for n in opponents if n.strip().lower() == norm)
+                vs = team
+            else:
+                return jsonify({"success": False, "error": "that player isn't at your table"}), 400
+
+            now = time.time()
+            for l in game_state.loners:
+                if (l.get("round") == game_state.round and l.get("player") == player
+                        and now - float(l.get("at", 0) or 0) < 60):
+                    return jsonify({"success": True, "duplicate": True, "loner": l})
+
+            loner = {
+                "id": max((int(l.get("id", 0)) for l in game_state.loners), default=0) + 1,
+                "round": int(game_state.round), "table": table, "player": player,
+                "vs": list(vs), "at": now,
+            }
+            game_state.loners.append(loner)
+            try:
+                save_to_active_and_mirror(game_state)
+            except Exception:
+                app.logger.exception("Failed to save loner")
+                return jsonify({"success": False, "error": "failed to save"}), 500
+            return jsonify({"success": True, "loner": loner})
         
     @app.post("/host/new_game")
     def host_new_game():
@@ -224,6 +344,8 @@ def register_routes(app):
                 game_state.added_players = dict(getattr(new_gs, "added_players", {}) or {})
 
                 game_state.score_history = list(getattr(new_gs, "score_history", []) or [])
+                game_state.loners = list(getattr(new_gs, "loners", []) or [])
+                game_state.round_started_at = float(getattr(new_gs, "round_started_at", 0) or 0)
 
                 # ensure any missing attributes exist for future code paths
                 if not hasattr(game_state, "team_combo_counts"):

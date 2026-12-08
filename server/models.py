@@ -1,6 +1,7 @@
 import json
 import itertools
 import random
+import time
 from typing import List, Tuple, Dict
 
 
@@ -62,6 +63,11 @@ class GameState:
         # {"round": <int>, "scores": {player_name: points}}. Used for host stats
         # (10-point rounds, goose eggs, streaks). Older saves don't have it.
         self.score_history: List[Dict] = []
+
+        # loners reported from the phones: {"id", "round", "table", "player", "vs": [..], "at": epoch secs}
+        self.loners: List[Dict] = []
+        # when the active round started (epoch seconds); phones only make noise for fresh events
+        self.round_started_at: float = 0.0
 
     # ---------------------------------------------------------
     # Helper: normalize names for comparisons
@@ -159,7 +165,9 @@ class GameState:
             "score_history": [
                 {"round": int(e.get("round", 0)), "scores": {n: int(v) for n, v in (e.get("scores") or {}).items()}}
                 for e in self.score_history
-            ]
+            ],
+            "loners": [dict(l) for l in self.loners],
+            "round_started_at": float(self.round_started_at or 0.0),
         }
 
     @classmethod
@@ -171,7 +179,14 @@ class GameState:
         gs.players = [Player.from_dict(name, pdata) for name, pdata in raw_players.items()]
 
         gs.team_combo_history = [list(t) for t in data.get("team_combos", [])]
-        # rebuild counts/unique if you still need that...
+        # Rebuild the partner counts from the history. Without this, partners could repeat
+        # after a game was loaded or the app restarted.
+        for t in gs.team_combo_history:
+            if len(t) >= 2:
+                key = gs._combo_key(t)
+                gs.team_combo_counts[key] = gs.team_combo_counts.get(key, 0) + 1
+                if [key[0], key[1]] not in gs.team_combos_unique:
+                    gs.team_combos_unique.append([key[0], key[1]])
 
         gs.round_history = [ [list(team) for team in round_teams] for round_teams in data.get("round_history", []) ]
 
@@ -192,7 +207,41 @@ class GameState:
                     "scores": {str(k): int(v) for k, v in (e.get("scores") or {}).items()},
                 })
 
+        gs.loners = []
+        for l in data.get("loners") or []:
+            if isinstance(l, dict) and l.get("player"):
+                gs.loners.append({
+                    "id": int(l.get("id", len(gs.loners) + 1)),
+                    "round": int(l.get("round", 0)),
+                    "table": int(l.get("table", 0)),
+                    "player": str(l["player"]),
+                    "vs": [str(n) for n in (l.get("vs") or [])],
+                    "at": float(l.get("at", 0) or 0),
+                })
+        try:
+            gs.round_started_at = float(data.get("round_started_at", 0) or 0)
+        except (TypeError, ValueError):
+            gs.round_started_at = 0.0
+
         return gs
+
+    # ---------------------------------------------------------
+    # CURRENT ROUND HELPERS (used by the phone page)
+    # ---------------------------------------------------------
+    def current_tables(self) -> List[List[List[str]]]:
+        """Tables of the active round: [[teamA, teamB], ...]; table k+1 holds teams 2k and 2k+1."""
+        teams = self.round_history[-1] if self.round_history else []
+        return [teams[i:i + 2] for i in range(0, len(teams), 2)]
+
+    def seat_of(self, name: str):
+        """Return (table_number, team, opponents) for a player in the active round, or None."""
+        target = self._normalize_name(name)
+        for idx, table in enumerate(self.current_tables(), start=1):
+            for ti, team in enumerate(table):
+                if any(self._normalize_name(p) == target for p in team):
+                    other = table[1 - ti] if len(table) == 2 else []
+                    return idx, list(team), list(other)
+        return None
 
     # ---------------------------------------------------------
     # FILE SAVE / LOAD
@@ -394,6 +443,7 @@ class GameState:
         self.current_round_expected = expected_ordered
         # Reset submissions for the new round
         self.current_round_submissions = {}
+        self.round_started_at = time.time()
 
         return sol
 

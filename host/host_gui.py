@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
     QSizePolicy, QStackedWidget, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget,
 )
 
-from host import dialogs
+from host import dialogs, sounds
 from host.pages import PAGES_QSS, HistoryPage, PlayersPage, SavesPage
 from host.stats import compute_facts
 from host.theme import (
@@ -376,6 +376,10 @@ class HostGUI(QWidget):
         self._last_current = {}
         self._local_ip = self._get_local_ip()
         self._ip_refresh_counter = 0
+        # what the room has already heard a chime for (None until the first state arrives)
+        self._heard_game = None
+        self._heard_round = None
+        self._heard_loners = None
 
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -1054,6 +1058,7 @@ class HostGUI(QWidget):
             f"{submitted_count} / {expected} players · <span style='color:#15803D'>{tables_done}</span> done"
             f" · <span style='color:{RED_TEXT}'>{len(rows) - tables_done}</span> still playing")
 
+        self._announce(game_name, round_num, state.get("loners") or [])
         self.ticker.set_facts(compute_facts(state))
         self._render_tables(rows)
         sitting = sorted((n for n in latest if n not in on_table), key=lambda n: n.lower())
@@ -1063,6 +1068,23 @@ class HostGUI(QWidget):
         self._update_selection_controls()
         if self.pages.currentWidget() is not self._page_widgets["live"]:
             self._render_page()
+
+    def _announce(self, game_name: str, round_num: int, loners: list):
+        """Chime on the host computer when a new round starts or a loner is reported."""
+        ids = {l.get("id") for l in loners if isinstance(l, dict)}
+        if game_name != self._heard_game:
+            # first state, or a different game was opened: remember it without chiming
+            self._heard_game, self._heard_round, self._heard_loners = game_name, round_num, ids
+            return
+        new_loners = [l for l in loners if isinstance(l, dict) and l.get("id") not in self._heard_loners]
+        self._heard_loners |= ids
+        if new_loners:
+            sounds.play("loner")
+            for l in new_loners:
+                self.notify(f"LONER! {l.get('player', 'Someone')} snags 4 points at Table {l.get('table', '?')}!")
+        elif round_num > (self._heard_round or 0):
+            sounds.play("round")
+        self._heard_round = max(round_num, self._heard_round or 0)
 
     def _render_round(self, round_num: int):
         self.round_number_label.setText(str(round_num))

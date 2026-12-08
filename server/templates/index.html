@@ -1,60 +1,90 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Euchre — Submit Score</title>
-
-  <!-- External stylesheet -->
-  <link rel="stylesheet" href="/static/styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>Euchre Tournament</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/phone.css">
 </head>
 <body>
-  <div class="app">
-    <header>
-      <div class="brand">
+  <div id="app">
+
+    <!-- Step 1: who are you? (first scan only; the phone remembers the answer) -->
+    <section id="welcome" class="screen" hidden>
+      <div class="welcome-top">
+        <div class="brand-row">
+          <div class="logo">EU</div>
+          <div class="brand-meta" id="welcomeMeta">Euchre Tournament</div>
+          <button id="welcomeCancel" class="link-btn" hidden>Cancel</button>
+        </div>
+        <h1>Who are you?</h1>
+        <label class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#57534E" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <span class="sr-only">Search players</span>
+          <input id="whoSearch" type="search" placeholder="Search names" autocomplete="off" autocapitalize="words">
+        </label>
+      </div>
+      <div class="who-list" id="whoList" role="listbox" aria-label="Players"></div>
+      <div class="welcome-foot">
+        <button id="pickBtn" class="primary-btn" disabled>Tap your name</button>
+        <div class="foot-note">Not on the list? Ask the host to add you.</div>
+      </div>
+    </section>
+
+    <!-- Main screen: the one players keep open all night -->
+    <section id="main" class="screen" hidden>
+      <header class="top">
         <div class="logo">EU</div>
-        <div>
-          <h1>Euchre — Score Entry</h1>
-          <div class="subtitle">Tap your name, enter points (0–10) and submit</div>
+        <div class="top-meta">
+          <div class="top-title" id="gameName">Euchre</div>
+          <div class="top-sub" id="roundLine">Connecting…</div>
         </div>
-      </div>
-      <div style="text-align:right">
-        <div id="gameName" class="subtitle">—</div>
-        <div id="roundInfo" class="subtitle">Round —</div>
-      </div>
-    </header>
+        <button id="switchBtn" class="switch-btn" aria-label="Switch player">
+          <span class="avatar" id="meInitial">?</span><span id="meName">You</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#57534E" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </header>
+      <div id="offline" class="offline" hidden>Can't reach the host right now. Retrying…</div>
+      <main class="body" id="body">
+        <div class="panel" id="tab-round"></div>
+        <div class="panel" id="tab-standings" hidden></div>
+        <div class="panel" id="tab-history" hidden></div>
+        <div class="panel" id="tab-stats" hidden></div>
+      </main>
+      <nav class="tabs" aria-label="Sections">
+        <button class="tab" data-tab="round"><span class="tab-icon">◉</span>Round</button>
+        <button class="tab" data-tab="standings"><span class="tab-icon">≡</span>Standings</button>
+        <button class="tab loner-tab" id="lonerBtn" aria-label="Report a loner">
+          <span class="loner-dot">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6.5" r="3.5"/><path d="M5 21c0-4.4 3.1-7.5 7-7.5s7 3.1 7 7.5"/></svg>
+          </span>Loner
+        </button>
+        <button class="tab" data-tab="history"><span class="tab-icon">↺</span>History</button>
+        <button class="tab" data-tab="stats"><span class="tab-icon">★</span>Stats</button>
+      </nav>
+    </section>
 
-    <div class="panel" role="region" aria-labelledby="score-entry">
-      <div id="score-entry">
-        <label for="playerList">Players</label>
-        <div id="playerList" class="player-list" style="margin-top:8px" aria-label="Players"></div>
-
-        <div id="selectedPlayers" style="margin-top:10px"></div>
-
-        <div class="input-row" style="margin-top:8px">
-          <input id="points" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="10" step="1" placeholder="Points" aria-label="Points (0-10)">
-          <button id="submitBtn" disabled>Submit</button>
-        </div>
-        <div id="result" class="result" aria-live="polite"></div>
+    <!-- Loner sheet -->
+    <div id="sheet" hidden>
+      <div class="sheet-backdrop" id="sheetBackdrop"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="sheet-handle"></div>
+        <div class="eyebrow" id="sheetEyebrow">TABLE</div>
+        <h2 id="sheetTitle">Who made a loner?</h2>
+        <p class="muted">Only after the loner is won. Everyone's phone gets an alert.</p>
+        <div class="sheet-grid" id="sheetPeople"></div>
+        <button id="sheetSend" class="primary-btn" disabled>Tap who made it</button>
+        <button id="sheetCancel" class="plain-btn">Cancel</button>
       </div>
     </div>
 
-    <div class="panel">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <div style="font-weight:700">Leaderboard</div>
-        <div style="color:var(--muted);font-size:13px">Auto-refreshes</div>
-      </div>
-
-      <div id="board" class="board" aria-live="polite" style="margin-top:10px">
-        <!-- player cards here -->
-      </div>
-    </div>
-
-    <footer>
-      Hosted over local WiFi — open on phone via the given URL or QR code in the desktop app.
-    </footer>
+    <div id="introLayer"></div>
+    <div id="alertLayer"></div>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
   </div>
-
-  <script src="/static/main.js" defer></script>
+  <script src="/static/phone.js" defer></script>
 </body>
 </html>

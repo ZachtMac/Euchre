@@ -56,6 +56,20 @@ def compute_facts(state: Dict) -> List[Dict[str, str]]:
     text - the sentence shown next to it
     """
     facts: List[Dict[str, str]] = []
+
+    # --- Loners won this round (reported from the phones) -------------------
+    current_round = state.get("round") or 0
+    loners = [l for l in state.get("loners") or []
+              if isinstance(l, dict) and l.get("round") == current_round and l.get("player")]
+    if len(loners) == 1:
+        l = loners[0]
+        facts.append({"big": "+4", "tag": "Loner",
+                      "text": f"{l['player']} snagged 4 points alone at Table {l.get('table', '?')}"})
+    elif loners:
+        names = list(dict.fromkeys(l["player"] for l in loners))
+        facts.append({"big": f"{len(loners)}×", "tag": "Loner",
+                      "text": f"{len(loners)} loners won this round: {_join_names(names)}"})
+
     rounds = state.get("round_history") or []
     players = state.get("players") or {}
     active = set(players.keys())

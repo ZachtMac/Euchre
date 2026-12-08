@@ -1,0 +1,489 @@
+{
+    "game_name": "testingsaving",
+    "round": 4,
+    "players": {
+        "zach": {
+            "score": 34,
+            "sit_outs": 0
+        },
+        "tim": {
+            "score": 21,
+            "sit_outs": 0
+        },
+        "bob": {
+            "score": 23,
+            "sit_outs": 0
+        },
+        "craig": {
+            "score": 26,
+            "sit_outs": 0
+        },
+        "lucy": {
+            "score": 11,
+            "sit_outs": 0
+        },
+        "mom": {
+            "score": 26,
+            "sit_outs": 0
+        },
+        "dad": {
+            "score": 19,
+            "sit_outs": 0
+        },
+        "nick": {
+            "score": 26,
+            "sit_outs": 0
+        },
+        "tina": {
+            "score": 24,
+            "sit_outs": 0
+        },
+        "shelly": {
+            "score": 20,
+            "sit_outs": 0
+        },
+        "pat": {
+            "score": 19,
+            "sit_outs": 0
+        },
+        "octavia": {
+            "score": 19,
+            "sit_outs": 0
+        },
+        "carlos": {
+            "score": 23,
+            "sit_outs": 0
+        },
+        "michael": {
+            "score": 17,
+            "sit_outs": 0
+        },
+        "gale": {
+            "score": 21,
+            "sit_outs": 0
+        },
+        "marcus": {
+            "score": 11,
+            "sit_outs": 0
+        }
+    },
+    "team_combos": [
+        [
+            "bob",
+            "tim"
+        ],
+        [
+            "octavia",
+            "tina"
+        ],
+        [
+            "lucy",
+            "michael"
+        ],
+        [
+            "craig",
+            "pat"
+        ],
+        [
+            "gale",
+            "marcus"
+        ],
+        [
+            "carlos",
+            "nick"
+        ],
+        [
+            "dad",
+            "shelly"
+        ],
+        [
+            "mom",
+            "zach"
+        ],
+        [
+            "bob",
+            "nick"
+        ],
+        [
+            "octavia",
+            "shelly"
+        ],
+        [
+            "craig",
+            "michael"
+        ],
+        [
+            "carlos",
+            "tim"
+        ],
+        [
+            "lucy",
+            "mom"
+        ],
+        [
+            "dad",
+            "pat"
+        ],
+        [
+            "tina",
+            "zach"
+        ],
+        [
+            "gale",
+            "marcus"
+        ],
+        [
+            "lucy",
+            "nick"
+        ],
+        [
+            "bob",
+            "dad"
+        ],
+        [
+            "pat",
+            "shelly"
+        ],
+        [
+            "craig",
+            "gale"
+        ],
+        [
+            "marcus",
+            "zach"
+        ],
+        [
+            "mom",
+            "tim"
+        ],
+        [
+            "michael",
+            "tina"
+        ],
+        [
+            "carlos",
+            "octavia"
+        ],
+        [
+            "mom",
+            "nick"
+        ],
+        [
+            "tim",
+            "zach"
+        ],
+        [
+            "dad",
+            "michael"
+        ],
+        [
+            "carlos",
+            "lucy"
+        ],
+        [
+            "gale",
+            "pat"
+        ],
+        [
+            "craig",
+            "octavia"
+        ],
+        [
+            "bob",
+            "marcus"
+        ],
+        [
+            "shelly",
+            "tina"
+        ]
+    ],
+    "round_history": [
+        [
+            [
+                "bob",
+                "tim"
+            ],
+            [
+                "tina",
+                "octavia"
+            ],
+            [
+                "lucy",
+                "michael"
+            ],
+            [
+                "craig",
+                "pat"
+            ],
+            [
+                "marcus",
+                "gale"
+            ],
+            [
+                "nick",
+                "carlos"
+            ],
+            [
+                "dad",
+                "shelly"
+            ],
+            [
+                "zach",
+                "mom"
+            ]
+        ],
+        [
+            [
+                "bob",
+                "nick"
+            ],
+            [
+                "shelly",
+                "octavia"
+            ],
+            [
+                "craig",
+                "michael"
+            ],
+            [
+                "tim",
+                "carlos"
+            ],
+            [
+                "mom",
+                "lucy"
+            ],
+            [
+                "dad",
+                "pat"
+            ],
+            [
+                "zach",
+                "tina"
+            ],
+            [
+                "marcus",
+                "gale"
+            ]
+        ],
+        [
+            [
+                "nick",
+                "lucy"
+            ],
+            [
+                "bob",
+                "dad"
+            ],
+            [
+                "pat",
+                "shelly"
+            ],
+            [
+                "gale",
+                "craig"
+            ],
+            [
+                "zach",
+                "marcus"
+            ],
+            [
+                "mom",
+                "tim"
+            ],
+            [
+                "michael",
+                "tina"
+            ],
+            [
+                "carlos",
+                "octavia"
+            ]
+        ],
+        [
+            [
+                "nick",
+                "mom"
+            ],
+            [
+                "zach",
+                "tim"
+            ],
+            [
+                "michael",
+                "dad"
+            ],
+            [
+                "lucy",
+                "carlos"
+            ],
+            [
+                "gale",
+                "pat"
+            ],
+            [
+                "craig",
+                "octavia"
+            ],
+            [
+                "marcus",
+                "bob"
+            ],
+            [
+                "shelly",
+                "tina"
+            ]
+        ]
+    ],
+    "current_round_expected": [
+        "nick",
+        "mom",
+        "zach",
+        "tim",
+        "michael",
+        "dad",
+        "lucy",
+        "carlos",
+        "gale",
+        "pat",
+        "craig",
+        "octavia",
+        "marcus",
+        "bob",
+        "shelly",
+        "tina"
+    ],
+    "current_round_submissions": {
+        "zach": 10,
+        "tim": 10,
+        "nick": 8,
+        "mom": 8,
+        "lucy": 6,
+        "carlos": 6,
+        "michael": 3,
+        "dad": 3,
+        "gale": 9,
+        "pat": 9,
+        "craig": 6,
+        "octavia": 6,
+        "marcus": 3,
+        "bob": 3,
+        "shelly": 6,
+        "tina": 6
+    },
+    "pending_removals": [],
+    "removed_players": {},
+    "pending_additions": [],
+    "added_players": {},
+    "score_history": [
+        {
+            "round": 1,
+            "scores": {
+                "bob": 5,
+                "tim": 5,
+                "dad": 6,
+                "shelly": 6,
+                "gale": 2,
+                "marcus": 2,
+                "michael": 1,
+                "lucy": 1,
+                "nick": 10,
+                "carlos": 10,
+                "octavia": 2,
+                "tina": 2,
+                "zach": 10,
+                "mom": 10,
+                "pat": 5,
+                "craig": 5
+            }
+        },
+        {
+            "round": 2,
+            "scores": {
+                "pat": 3,
+                "dad": 3,
+                "zach": 10,
+                "tina": 10,
+                "shelly": 6,
+                "octavia": 6,
+                "mom": 4,
+                "lucy": 4,
+                "nick": 8,
+                "bob": 8,
+                "marcus": 2,
+                "gale": 2,
+                "michael": 7,
+                "craig": 7,
+                "tim": 2,
+                "carlos": 2
+            }
+        },
+        {
+            "round": 3,
+            "scores": {
+                "zach": 4,
+                "marcus": 4,
+                "pat": 2,
+                "shelly": 2,
+                "mom": 4,
+                "tim": 4,
+                "carlos": 5,
+                "octavia": 5,
+                "michael": 6,
+                "tina": 6,
+                "gale": 8,
+                "craig": 8,
+                "nick": 0,
+                "lucy": 0,
+                "bob": 7,
+                "dad": 7
+            }
+        },
+        {
+            "round": 4,
+            "scores": {
+                "zach": 10,
+                "tim": 10,
+                "nick": 8,
+                "mom": 8,
+                "lucy": 6,
+                "carlos": 6,
+                "michael": 3,
+                "dad": 3,
+                "gale": 9,
+                "pat": 9,
+                "craig": 6,
+                "octavia": 6,
+                "marcus": 3,
+                "bob": 3,
+                "shelly": 6,
+                "tina": 6
+            }
+        }
+    ],
+    "loners": [
+        {
+            "id": 1,
+            "round": 4,
+            "table": 2,
+            "player": "dad",
+            "vs": [
+                "lucy",
+                "carlos"
+            ],
+            "at": 1796765297.2228134
+        },
+        {
+            "id": 2,
+            "round": 4,
+            "table": 1,
+            "player": "zach",
+            "vs": [
+                "nick",
+                "mom"
+            ],
+            "at": 1796765582.5967155
+        }
+    ],
+    "round_started_at": 1796765276.8319278
+}
