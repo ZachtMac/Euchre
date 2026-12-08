@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.venv.broken-old/
+
+# PyInstaller output
+build/
+dist/
+
+# Saved games and runtime state (personal data; recreated when the app runs)
+data/*.json
+data/*.db
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

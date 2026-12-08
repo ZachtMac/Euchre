@@ -1,0 +1,6 @@
+Flask==2.3.3
+PySide6>=6.6.0
+requests==2.31.0
+qrcode==7.4
+Pillow==10.1.0
+waitress==2.1.2
